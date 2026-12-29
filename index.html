@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>GOLDWARS Arena</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="bg-grid"></div>
+<div id="app">
+  <header class="topbar">
+    <button class="brand" data-view="home"><span class="brand-mark">G</span><span>GOLDWARS</span></button>
+    <nav class="main-nav">
+      <button class="nav-btn active" data-view="home">Speel</button><button class="nav-btn" data-view="fighters">Knokkers</button>
+      <button class="nav-btn" data-view="shop">Winkel</button><button class="nav-btn" data-view="events">Evenementen</button>
+    </nav>
+    <div class="resources"><div class="res gold"><b>◈</b><strong id="goldTop">1,850</strong></div><div class="res gems"><b>◆</b><strong id="gemsTop">240</strong></div><button id="profileBtn" class="avatar">A</button></div>
+  </header>
+  <main id="view"></main>
+  <nav class="mobile-nav"><button class="active" data-view="home">⚔<span>Speel</span></button><button data-view="fighters">♞<span>Knokkers</span></button><button data-view="shop">◆<span>Winkel</span></button><button data-view="events">★<span>Event</span></button></nav>
+</div>
+<div id="modalRoot"></div>
+<script src="js/app.js"></script>
+</body></html>
