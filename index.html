@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Mincraft 3D</title>
+<style>
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#87c9f4;font-family:Arial,sans-serif;touch-action:none}
+canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+#hud{position:fixed;inset:0;pointer-events:none;color:white;text-shadow:2px 2px 0 #333}
+#crosshair{position:absolute;left:50%;top:50%;width:22px;height:22px;transform:translate(-50%,-50%)}
+#crosshair:before,#crosshair:after{content:"";position:absolute;background:rgba(255,255,255,.9);box-shadow:1px 1px 0 #333}
+#crosshair:before{width:2px;height:22px;left:10px}#crosshair:after{height:2px;width:22px;top:10px}
+#toolbar{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:4px;padding:4px;background:rgba(0,0,0,.45);border:3px solid rgba(0,0,0,.5);pointer-events:auto}
+.slot{position:relative;width:54px;height:54px;border:3px solid #777;background:rgba(25,25,25,.72);box-shadow:inset 2px 2px rgba(255,255,255,.15);image-rendering:pixelated}
+.slot.active{border-color:#fff;transform:translateY(-3px)}.slot b{position:absolute;right:3px;bottom:1px;font-size:14px;text-shadow:1px 1px #000}
+.blockIcon{position:absolute;inset:12px;border:2px solid rgba(0,0,0,.25);box-shadow:inset -5px -5px rgba(0,0,0,.14)}
+#stats{position:absolute;left:12px;top:10px;font-size:15px;font-weight:bold}#coords{position:absolute;right:12px;top:10px;font-size:14px;font-weight:bold}
+#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(rgba(77,168,220,.15),rgba(0,0,0,.25));z-index:5}
+#card{width:min(420px,calc(100% - 30px));padding:28px;text-align:center;color:white;background:rgba(31,48,39,.9);border:4px solid #111;box-shadow:0 12px 40px #0005}
+#card h1{font-size:42px;margin:0 0 8px;color:#fff;text-shadow:4px 4px #555}#card p{line-height:1.5}.pixelBtn{border:3px solid #111;background:#7caa55;color:white;font-weight:bold;font-size:18px;padding:13px 28px;cursor:pointer;box-shadow:inset -4px -4px #4d7138,inset 3px 3px #a9d67e}
+#help{position:absolute;left:12px;bottom:82px;font-size:13px;line-height:1.45}
+#mobile{display:none;position:absolute;inset:0;pointer-events:none}#stick{position:absolute;width:120px;height:120px;left:20px;bottom:100px;border:3px solid rgba(255,255,255,.35);border-radius:50%;pointer-events:auto}#knob{position:absolute;width:52px;height:52px;left:34px;top:34px;border-radius:50%;background:rgba(255,255,255,.38);border:2px solid rgba(255,255,255,.6)}
+.action{position:absolute;width:72px;height:72px;border-radius:50%;border:3px solid rgba(255,255,255,.6);background:rgba(0,0,0,.28);color:white;font-size:14px;font-weight:bold;pointer-events:auto}.jump{right:24px;bottom:105px}.break{right:110px;bottom:188px}.place{right:24px;bottom:188px}
+@media(max-width:800px),(pointer:coarse){#mobile{display:block}#help{display:none}.slot{width:44px;height:44px}.slot .blockIcon{inset:9px}#toolbar{bottom:16px}}
+</style>
+</head>
+<body>
+<div id="start"><div id="card"><h1>Mincraft 3D</h1><p>Explore, mine, build, and survive<br>in a tiny block world.</p><button id="play" class="pixelBtn">PLAY</button><p style="font-size:13px;margin-bottom:0">WASD to move · Mouse to look · Space to jump<br>Left click break · Right click place · 1–6 select</p></div></div>
+<div id="hud"><div id="crosshair"></div><div id="stats">Health <span id="health">♥♥♥♥♥</span></div><div id="coords"></div><div id="toolbar"></div><div id="help">WASD Move &nbsp; SPACE Jump<br>Mouse Look &nbsp; ESC Pause</div><div id="mobile"><div id="stick"><div id="knob"></div></div><button class="action jump" id="jump">JUMP</button><button class="action break" id="mine">MINE</button><button class="action place" id="build">PLACE</button></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=s=>document.querySelector(s), slots=[['Grass','#74ad46'],['Dirt','#8a5a32'],['Stone','#777'],['Wood','#91633b'],['Leaf','#3f7d38'],['Sand','#d7c66a']], toolbar=$('#toolbar');
+let selected=0,started=false,paused=false;
+slots.forEach((s,i)=>{let d=document.createElement('div');d.className='slot'+(i?'':' active');d.innerHTML=`<div class="blockIcon" style="background:${s[1]}"></div><b>${i+1}</b>`;d.onclick=()=>select(i);toolbar.appendChild(d)});
+function select(i){selected=i;[...toolbar.children].forEach((d,j)=>d.classList.toggle('active',i==j))}
+
+const renderer=new THREE.WebGLRenderer({antialias:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.prepend(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x87c9f4);scene.fog=new THREE.Fog(0x87c9f4,24,72);
+const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,150);camera.rotation.order='YXZ';
+scene.add(new THREE.HemisphereLight(0xddeeff,0x6a4a32,1.4));let sun=new THREE.DirectionalLight(0xfff1c4,1.2);sun.position.set(-20,35,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-35;sun.shadow.camera.right=35;sun.shadow.camera.top=35;sun.shadow.camera.bottom=-35;scene.add(sun);
+const colors=['#74ad46','#8a5a32','#777777','#91633b','#3f7d38','#d7c66a'];
+const mats=colors.map(c=>new THREE.MeshLambertMaterial({color:c}));
+const geo=new THREE.BoxGeometry(1,1,1);let blocks=new Map();
+function key(x,y,z){return `${x},${y},${z}`}function h(x,z){return Math.floor(3+Math.sin(x*.32)*1.3+Math.cos(z*.27)*1.1+Math.sin((x+z)*.15)*.8)}
+function addBlock(x,y,z,t){let k=key(x,y,z);if(blocks.has(k))return;let m=new THREE.Mesh(geo,mats[t]);m.position.set(x,y,z);m.castShadow=t<4;m.receiveShadow=true;m.userData={x,y,z,t};scene.add(m);blocks.set(k,m)}
+for(let x=-24;x<=24;x++)for(let z=-24;z<=24;z++){let top=h(x,z);for(let y=-2;y<=top;y++){let t=y==top?0:(y>=top-2?1:2);if(x*x+z*z<25&&y==top)t=4;addBlock(x,y,z,t)}if((x*x+z*z)>180&&((x*13+z*7)%29==0)){let y=h(x,z)+1;addBlock(x,y,z,3);addBlock(x,y+1,z,3);addBlock(x,y+2,z,3);for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)if(Math.abs(dx)+Math.abs(dz)<2)addBlock(x+dx,y+2+dz*.2,z+dz,4)}}
+// ponds
+for(let x=-8;x<=-4;x++)for(let z=10;z<=14;z++)if(blocks.has(key(x,h(x,z),z))){let b=blocks.get(key(x,h(x,z),z));scene.remove(b);blocks.delete(key(x,h(x,z),z));addBlock(x,h(x,z)-1,z,5)}
+const ray=new THREE.Raycaster();const vel=new THREE.Vector3(),keys={};let yaw=0,pitch=-.12,ground=false;
+function spawn(){camera.position.set(0,h(0,0)+3.1,9)}spawn();
+window.addEventListener('keydown',e=>{keys[e.code]=true;if(/^Digit[1-6]$/.test(e.code))select(+e.code.slice(5)-1);if(e.code=='Escape'&&started){paused=!paused;$cardVisible(!paused)}});window.addEventListener('keyup',e=>keys[e.code]=false);
+function $cardVisible(v){$('#start').style.display=v?'flex':'none'}
+$('#play').onclick=()=>{started=true;paused=false;$cardVisible(false);renderer.domElement.requestPointerLock?.()};
+renderer.domElement.addEventListener('click',()=>{if(started&&!paused)renderer.domElement.requestPointerLock?.()});
+document.addEventListener('pointerlockchange',()=>{if(started&&document.pointerLockElement!==renderer.domElement&&!mobileUsed){}});
+window.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement&&started&&!paused){yaw-=e.movementX*.0022;pitch-=e.movementY*.0022;pitch=Math.max(-1.55,Math.min(1.55,pitch))}});
+function isSolid(x,y,z){return blocks.has(key(Math.floor(x),Math.floor(y),Math.floor(z)))}
+function collides(pos){for(let x=-.32;x<=.32;x+=.64)for(let z=-.32;z<=.32;z+=.64)for(let y=-1.7;y<=.15;y+=.85)if(isSolid(pos.x+x,pos.y+y,pos.z+z))return true;return false}
+function groundAt(pos){for(let y=-1.8;y>-3;y-=.1)if(isSolid(pos.x,pos.y+y,pos.z))return pos.y+y+1.0+.0;return -Infinity}
+const clock=new THREE.Clock();let mobileUsed=false;
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.05);camera.rotation.set(pitch,yaw,0);
+if(started&&!paused){let dir=new THREE.Vector3();if(keys.KeyW||touchF>0)dir.z-=1;if(keys.KeyS)dir.z+=1;if(keys.KeyA)dir.x-=1;if(keys.KeyD)dir.x+=1;if(touchX)dir.x+=touchX;if(touchY)dir.z+=touchY;if(dir.length()){dir.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.addScaledVector(dir,dt*5)}
+vel.y-=18*dt;if(keys.Space||touchJump){if(ground){vel.y=7.2;ground=false;touchJump=false}}camera.position.y+=vel.y*dt;if(collides(camera.position)){camera.position.y-=vel.y*dt;vel.y=0;ground=true}else{ground=false}
+// floor/edge safety
+if(camera.position.y<-5){spawn();vel.set(0,0,0)}$('#coords').textContent=`X ${camera.position.x.toFixed(0)}  Y ${camera.position.y.toFixed(0)}  Z ${camera.position.z.toFixed(0)}`}
+renderer.render(scene,camera)}animate();
+
+ray.setFromCamera({x:0,y:0},camera);
+function targetBlock(){ray.setFromCamera({x:0,y:0},camera);let hits=ray.intersectObjects([...blocks.values()],false);if(!hits.length||hits[0].distance>7)return null;return hits[0]}
+function breakBlock(){let h=targetBlock();if(!h)return;let b=h.object,k=key(b.userData.x,b.userData.y,b.userData.z);if(b.userData.y<=-2)return;scene.remove(b);blocks.delete(k)}
+function placeBlock(){let h=targetBlock();if(!h)return;let p=h.object.position,v=h.face.normal.clone();let x=Math.round(p.x+v.x),y=Math.round(p.y+v.y),z=Math.round(p.z+v.z);if(key(x,y,z)==key(Math.floor(camera.position.x),Math.floor(camera.position.y-1),Math.floor(camera.position.z)))return;if(Math.abs(camera.position.x-x)<.7&&Math.abs(camera.position.z-z)<.7&&camera.position.y-y<2&&y-camera.position.y<2)return;addBlock(x,y,z,selected)}
+window.addEventListener('mousedown',e=>{if(!started||paused)return;if(e.button==0)breakBlock();if(e.button==2)placeBlock()});window.addEventListener('contextmenu',e=>e.preventDefault());
+
+// Touch controls
+let touchX=0,touchY=0,touchF=0,touchJump=false,stickId=null,lookId=null,lastLX=0,lastLY=0;
+const stick=$('#stick'),knob=$('#knob');stick.addEventListener('touchstart',e=>{e.prevent;let t=e.changedTouches[0];stickId=t.identifier;mobileUsed=true},{passive:false});stick.addEventListener('touchmove',e=>{e.prevent;for(let t of e.changedTouches)if(t.identifier==stickId){let r=stick.getBoundingRect();let dx=t.clientX-(r.left+60),dy=t.clientY-(r.top+60),d=Math.min(38,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);touchX=Math.cos(a)*d/38;touchY=Math.sin(a)*d/38;knob.style.transform=`translate(${Math.cos(a)*d-34}px,${Math.sin(a)*d-34}px)`}},{passive:false});
+function resetStick(){touchX=touchY=0;knob.style.transform='';stickId=null}stick.addEventListener('touchend',resetStick);stick.addEventListener('touchcancel',resetStick);
+$('#jump').addEventListener('touchstart',e=>{e.prevent;touchJump=true},{passive:false});$('#mine').addEventListener('touchstart',e=>{e.prevent;breakBlock()},{passive:false});$('#build').addEventListener('touchstart',e=>{e.prevent;placeBlock()},{passive:false});
+renderer.domElement.addEventListener('touchstart',e=>{if(e.touches.length){let t=e.changedTouches[0];if(t.clientX>innerWidth*.55){lookId=t.identifier;lastLX=t.clientX;lastLY=t.clientY}}},{passive:false});renderer.domElement.addEventListener('touchmove',e=>{for(let t of e.changedTouches)if(t.identifier==lookId){yaw-= (t.clientX-lastLX)*.005;pitch-= (t.clientY-lastLY)*.005;pitch=Math.max(-1.55,Math.min(1.55,pitch));lastLX=t.clientX;lastLY=t.clientY}},{passive:false});
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body>
+</html>
