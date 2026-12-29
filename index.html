@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>Blockcraft</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="skyGlow"></div>
+  <div id="crosshair"></div>
+
+  <section id="startScreen">
+    <div class="logo"><span class="logoTop">BLOCK</span><span class="logoBottom">CRAFT</span></div>
+    <div class="startCard">
+      <h1>World Generator</h1>
+      <p id="worldSeed">Seed: 2847 &nbsp;·&nbsp; Creative mode</p>
+      <button id="playButton">PLAY WORLD</button>
+      <button id="resetButton" class="secondary">NEW WORLD</button>
+    </div>
+  </section>
+
+  <div id="topHud">
+    <div class="brandMini">BLOCKCRAFT</div>
+    <div id="coords">XYZ 0 / 0 / 0</div>
+  </div>
+
+  <div id="hotbar"></div>
+
+  <div id="controlsDesktop">
+    <span><b>WASD</b> MOVE</span><span><b>SPACE</b> JUMP</span><span><b>LMB</b> MINE</span><span><b>RMB</b> PLACE</span>
+  </div>
+
+  <div id="touchControls">
+    <div id="joystick"><div id="stick"></div></div>
+    <button id="jumpBtn">▲</button>
+    <button id="mineBtn">⛏</button>
+    <button id="placeBtn">＋</button>
+  </div>
+
+  <div id="toast"></div>
+  <script type="module" src="game.js"></script>
+</body>
+</html>
